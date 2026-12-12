@@ -12,8 +12,7 @@ namespace TraySpeedMonitor
         private readonly Timer timer = new Timer { Interval = 1000 };
         private readonly ContextMenuStrip menu = new ContextMenuStrip();
         private readonly NotifyIcon tray = new NotifyIcon();
-        private readonly ToolStripLabel downloadLabel = new ToolStripLabel();
-        private readonly ToolStripLabel uploadLabel = new ToolStripLabel();
+        private readonly DetailsPopup details = new DetailsPopup();
         private Icon icon;
         private string downloadBadge;
         private string uploadBadge;
@@ -21,16 +20,14 @@ namespace TraySpeedMonitor
         public TrayMonitor()
         {
             menu.ShowImageMargin = false;
-            menu.Items.Add(downloadLabel);
-            menu.Items.Add(uploadLabel);
-            menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add("Exit", null, delegate { ExitThread(); });
             tray.ContextMenuStrip = menu;
-            tray.MouseClick += delegate(object sender, MouseEventArgs e)
+            tray.MouseDown += delegate(object sender, MouseEventArgs e)
             {
-                if (e.Button == MouseButtons.Left)
-                    menu.Show(Cursor.Position, ToolStripDropDownDirection.AboveLeft);
+                if (e.Button == MouseButtons.Right)
+                    details.Close();
             };
+            tray.MouseClick += OnTrayClick;
 
             Refresh();
             tray.Visible = true;
@@ -38,13 +35,23 @@ namespace TraySpeedMonitor
             timer.Start();
         }
 
+        private void OnTrayClick(object sender, MouseEventArgs e)
+        {
+            if (e.Button != MouseButtons.Left)
+                return;
+
+            if (details.Visible)
+                details.Close();
+            else
+                details.Show(Cursor.Position, ToolStripDropDownDirection.AboveLeft);
+        }
+
         private void Refresh()
         {
             Traffic speed = meter.Sample();
             string download = FormatRate(speed.Download);
             string upload = FormatRate(speed.Upload);
-            downloadLabel.Text = "Download  " + download;
-            uploadLabel.Text = "Upload  " + upload;
+            details.SetRates(download, upload);
             string tooltip = "Speed Monitor\nDown " + download + "  /  Up " + upload;
             if (tray.Text != tooltip)
                 tray.Text = tooltip;
@@ -99,6 +106,7 @@ namespace TraySpeedMonitor
             {
                 timer.Dispose();
                 tray.Dispose();
+                details.Dispose();
                 menu.Dispose();
                 if (icon != null)
                     icon.Dispose();

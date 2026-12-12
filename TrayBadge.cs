@@ -9,6 +9,8 @@ namespace TraySpeedMonitor
     internal static class TrayBadge
     {
         private const int Scale = 2;
+        internal static readonly Color DownloadColor = Color.FromArgb(125, 222, 255);
+        internal static readonly Color UploadColor = Color.FromArgb(151, 234, 178);
 
         private static readonly Dictionary<char, string[]> Glyphs = new Dictionary<char, string[]>
         {
@@ -33,12 +35,14 @@ namespace TraySpeedMonitor
         {
             using (var bitmap = new Bitmap(16 * Scale, 16 * Scale, PixelFormat.Format32bppArgb))
             using (var graphics = Graphics.FromImage(bitmap))
-            using (var background = new SolidBrush(Color.FromArgb(23, 29, 39)))
-            using (var downColor = new SolidBrush(Color.FromArgb(125, 222, 255)))
-            using (var upColor = new SolidBrush(Color.FromArgb(151, 234, 178)))
+            using (var background = new SolidBrush(Color.FromArgb(21, 25, 34)))
+            using (var divider = new SolidBrush(Color.FromArgb(45, 54, 70)))
+            using (var downColor = new SolidBrush(DownloadColor))
+            using (var upColor = new SolidBrush(UploadColor))
             {
                 Fill(graphics, background, 0, 1, 16, 14);
                 Fill(graphics, background, 1, 0, 14, 16);
+                graphics.FillRectangle(divider, Scale, 15, 14 * Scale, 1);
                 DrawRow(graphics, downColor, 'v', download, 2);
                 DrawRow(graphics, upColor, '^', upload, 9);
 
