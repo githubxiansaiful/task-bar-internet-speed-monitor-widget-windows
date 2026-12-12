@@ -14,24 +14,24 @@ namespace TraySpeedMonitor
 
         private static readonly Dictionary<char, string[]> Glyphs = new Dictionary<char, string[]>
         {
-            { '0', new[] { "###", "# #", "# #", "# #", "###" } },
-            { '1', new[] { " # ", "## ", " # ", " # ", "###" } },
-            { '2', new[] { "###", "  #", "###", "#  ", "###" } },
-            { '3', new[] { "###", "  #", " ##", "  #", "###" } },
-            { '4', new[] { "# #", "# #", "###", "  #", "  #" } },
-            { '5', new[] { "###", "#  ", "###", "  #", "###" } },
-            { '6', new[] { "###", "#  ", "###", "# #", "###" } },
-            { '7', new[] { "###", "  #", " # ", " # ", " # " } },
-            { '8', new[] { "###", "# #", "###", "# #", "###" } },
-            { '9', new[] { "###", "# #", "###", "  #", "###" } },
-            { 'M', new[] { "# #", "###", "###", "# #", "# #" } },
-            { 'G', new[] { "###", "#  ", "# #", "# #", "###" } },
-            { 'T', new[] { "###", " # ", " # ", " # ", " # " } },
-            { 'k', new[] { "#  ", "# #", "## ", "# #", "# #" } },
-            { 'b', new[] { "#  ", "#  ", "## ", "# #", "## " } },
-            { '.', new[] { " ", " ", " ", " ", "#" } },
-            { 'D', new[] { "## ", "# #", "# #", "# #", "## " } },
-            { 'U', new[] { "# #", "# #", "# #", "# #", "###" } }
+            { '0', new[] { "###", "# #", "# #", "# #", "# #", "# #", "###" } },
+            { '1', new[] { " #", "##", " #", " #", " #", " #", "##" } },
+            { '2', new[] { "###", "  #", "  #", "###", "#  ", "#  ", "###" } },
+            { '3', new[] { "###", "  #", "  #", " ##", "  #", "  #", "###" } },
+            { '4', new[] { "# #", "# #", "# #", "###", "  #", "  #", "  #" } },
+            { '5', new[] { "###", "#  ", "#  ", "###", "  #", "  #", "###" } },
+            { '6', new[] { "###", "#  ", "#  ", "###", "# #", "# #", "###" } },
+            { '7', new[] { "###", "  #", "  #", " # ", " # ", "#  ", "#  " } },
+            { '8', new[] { "###", "# #", "# #", "###", "# #", "# #", "###" } },
+            { '9', new[] { "###", "# #", "# #", "###", "  #", "  #", "###" } },
+            { 'M', new[] { "# #", "###", "###", "# #", "# #", "# #", "# #" } },
+            { 'G', new[] { "###", "#  ", "#  ", "# #", "# #", "# #", "###" } },
+            { 'T', new[] { "###", " # ", " # ", " # ", " # ", " # ", " # " } },
+            { 'k', new[] { "#  ", "#  ", "# #", "## ", "## ", "# #", "# #" } },
+            { 'b', new[] { "#  ", "#  ", "#  ", "## ", "# #", "# #", "## " } },
+            { '.', new[] { " ", " ", " ", " ", " ", " ", "#" } },
+            { 'D', new[] { "## ", "# #", "# #", "# #", "# #", "# #", "## " } },
+            { 'U', new[] { "# #", "# #", "# #", "# #", "# #", "# #", "###" } }
         };
 
         public static Icon Create(string download, string upload)
@@ -39,7 +39,7 @@ namespace TraySpeedMonitor
             using (var bitmap = new Bitmap(16 * Scale, 16 * Scale, PixelFormat.Format32bppArgb))
             using (var graphics = Graphics.FromImage(bitmap))
             {
-                DrawRow(graphics, download, 'D', 2);
+                DrawRow(graphics, download, 'D', 0);
                 DrawRow(graphics, upload, 'U', 9);
 
                 IntPtr handle = bitmap.GetHicon();
@@ -58,15 +58,22 @@ namespace TraySpeedMonitor
         private static void DrawRow(Graphics graphics, string value, char direction, int y)
         {
             DrawGlyph(graphics, direction, 13, y);
-            int gap = value.Length < 4 || value.IndexOf('.') >= 0 ? 1 : 0;
-            int x = 12;
+            const int rateWidth = 12;
+            int availableGaps = rateWidth;
+            foreach (char character in value)
+                availableGaps -= Glyphs[character][0].Length;
+
+            int x = rateWidth;
             for (int index = value.Length - 1; index >= 0; index--)
             {
                 char character = value[index];
-                x -= character == '.' ? 1 : 3;
+                x -= Glyphs[character][0].Length;
                 DrawGlyph(graphics, character, x, y);
-                if (index > 0 && character != '.' && value[index - 1] != '.')
-                    x -= gap;
+                if (availableGaps > 0 && index > 0 && character != '.' && value[index - 1] != '.')
+                {
+                    x--;
+                    availableGaps--;
+                }
             }
         }
 
