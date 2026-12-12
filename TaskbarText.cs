@@ -18,6 +18,8 @@ namespace TraySpeedMonitor
         private const int MouseActivate = 0x0021;
         private const int DoNotActivate = 3;
         private const uint KeepFocus = 0x0010;
+        private const uint KeepBounds = 0x0001 | 0x0002;
+        private const uint RootWindow = 2;
         private static readonly IntPtr TopmostWindow = new IntPtr(-1);
         private readonly TextBlock download = CreateLine();
         private readonly TextBlock upload = CreateLine();
@@ -82,6 +84,30 @@ namespace TraySpeedMonitor
             return true;
         }
 
+        public void RestoreLayer()
+        {
+            if (IsVisible)
+                SetWindowPos(handle, TopmostWindow, 0, 0, 0, 0, KeepFocus | KeepBounds);
+        }
+
+        public void CheckTaskbarLayer()
+        {
+            if (!IsVisible || Position.IsEmpty)
+                return;
+
+            // Explorer can raise the taskbar over a visible window without moving it.
+            // Only raise the readout if the taskbar itself covers its center.
+            var center = new System.Drawing.Point(Position.Left + Position.Width / 2,
+                Position.Top + Position.Height / 2);
+            IntPtr covering = WindowFromPoint(center);
+            if (covering == handle || covering == IntPtr.Zero)
+                return;
+
+            IntPtr root = GetAncestor(covering, RootWindow);
+            if (root != IntPtr.Zero && root == FindWindow("Shell_TrayWnd", null))
+                RestoreLayer();
+        }
+
         protected override void OnSourceInitialized(EventArgs e)
         {
             base.OnSourceInitialized(e);
@@ -122,6 +148,12 @@ namespace TraySpeedMonitor
 
         [DllImport("user32.dll", EntryPoint = "GetWindowLongW")]
         private static extern int GetWindowLong(IntPtr window, int index);
+        [DllImport("user32.dll")]
+        private static extern IntPtr WindowFromPoint(System.Drawing.Point point);
+        [DllImport("user32.dll")]
+        private static extern IntPtr GetAncestor(IntPtr window, uint flags);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern IntPtr FindWindow(string className, string windowName);
         [DllImport("user32.dll", EntryPoint = "SetWindowLongW")]
         private static extern int SetWindowLong(IntPtr window, int index, int value);
         [DllImport("user32.dll")]
