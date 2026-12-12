@@ -3,6 +3,7 @@ using System.Drawing;
 using System.Globalization;
 using System.IO;
 using System.Security;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace TraySpeedMonitor
@@ -16,9 +17,14 @@ namespace TraySpeedMonitor
         private readonly ContextMenuStrip menu = new ContextMenuStrip();
         private readonly NotifyIcon tray = new NotifyIcon();
         private readonly DetailsPopup details = new DetailsPopup();
+        private readonly TaskbarText taskbarText = new TaskbarText();
         private Icon icon;
         private string downloadBadge;
         private string uploadBadge;
+        private Traffic latestSpeed;
+        private bool lookingForSpace;
+        private bool disposed;
+        private int missingLayouts;
 
         public TrayMonitor()
         {
@@ -61,9 +67,24 @@ namespace TraySpeedMonitor
             };
             tray.MouseClick += OnTrayClick;
 
-            Refresh();
-            tray.Visible = true;
-            timer.Tick += delegate { Refresh(); };
+            taskbarText.MouseLeftButtonUp += delegate
+            {
+                Rectangle position = taskbarText.Position;
+                ToggleDetails(new Point(position.Right, position.Top));
+            };
+            taskbarText.MouseRightButtonUp += delegate
+            {
+                details.Close();
+                Rectangle position = taskbarText.Position;
+                menu.Show(new Point(position.Right, position.Top), ToolStripDropDownDirection.AboveLeft);
+            };
+
+            RefreshRates();
+            timer.Tick += delegate
+            {
+                RefreshRates();
+                UpdatePlacement();
+            };
             timer.Start();
         }
 
@@ -72,24 +93,75 @@ namespace TraySpeedMonitor
             if (e.Button != MouseButtons.Left)
                 return;
 
+            ToggleDetails(Cursor.Position);
+        }
+
+        private void ToggleDetails(Point anchor)
+        {
             if (details.Visible)
                 details.Close();
             else
-                details.Show(Cursor.Position, ToolStripDropDownDirection.AboveLeft);
+                details.Show(anchor, ToolStripDropDownDirection.AboveLeft);
         }
 
-        private void Refresh()
+        private void RefreshRates()
         {
-            Traffic speed = meter.Sample();
-            string download = FormatRate(speed.Download);
-            string upload = FormatRate(speed.Upload);
+            latestSpeed = meter.Sample();
+            string download = FormatRate(latestSpeed.Download);
+            string upload = FormatRate(latestSpeed.Upload);
+            taskbarText.SetRates(download, upload);
             details.SetRates(download, upload);
             string tooltip = "Speed Monitor\n" + download + " - D\n" + upload + " - U";
             if (tray.Text != tooltip)
                 tray.Text = tooltip;
+            if (tray.Visible)
+                RefreshFallbackIcon();
+        }
 
-            string nextDownload = FormatBadge(speed.Download);
-            string nextUpload = FormatBadge(speed.Upload);
+        private bool PopupIsOpen
+        {
+            get { return details.Visible || menu.Visible; }
+        }
+
+        private async void UpdatePlacement()
+        {
+            if (lookingForSpace || PopupIsOpen)
+                return;
+
+            lookingForSpace = true;
+            try
+            {
+                Rectangle? space = await Task.Run(() => TaskbarLayout.FindSpace(TaskbarText.TextWidth, TaskbarText.TextHeight));
+                if (!disposed && !PopupIsOpen)
+                    ApplyPlacement(space);
+            }
+            finally
+            {
+                lookingForSpace = false;
+            }
+        }
+
+        private void ApplyPlacement(Rectangle? space)
+        {
+            if (space.HasValue)
+                missingLayouts = 0;
+            else if (taskbarText.IsVisible && ++missingLayouts < 3)
+                return;
+
+            if (taskbarText.Place(space.GetValueOrDefault()))
+            {
+                tray.Visible = false;
+                return;
+            }
+
+            RefreshFallbackIcon();
+            tray.Visible = true;
+        }
+
+        private void RefreshFallbackIcon()
+        {
+            string nextDownload = FormatBadge(latestSpeed.Download);
+            string nextUpload = FormatBadge(latestSpeed.Upload);
             if (nextDownload == downloadBadge && nextUpload == uploadBadge)
                 return;
 
@@ -135,10 +207,12 @@ namespace TraySpeedMonitor
 
         protected override void Dispose(bool disposing)
         {
-            if (disposing)
+            if (disposing && !disposed)
             {
+                disposed = true;
                 timer.Dispose();
                 tray.Dispose();
+                taskbarText.Close();
                 details.Dispose();
                 menu.Dispose();
                 if (icon != null)
