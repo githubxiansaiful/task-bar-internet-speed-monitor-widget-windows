@@ -26,25 +26,21 @@ namespace TraySpeedMonitor
             { '9', new[] { "###", "# #", "###", "  #", "###" } },
             { 'M', new[] { "# #", "###", "###", "# #", "# #" } },
             { 'G', new[] { "###", "#  ", "# #", "# #", "###" } },
+            { 'T', new[] { "###", " # ", " # ", " # ", " # " } },
+            { 'k', new[] { "#  ", "# #", "## ", "# #", "# #" } },
+            { 'b', new[] { "#  ", "#  ", "## ", "# #", "## " } },
             { '.', new[] { " ", " ", " ", " ", "#" } },
-            { 'v', new[] { " # ", " # ", "# #", "###", " # " } },
-            { '^', new[] { " # ", "###", "# #", " # ", " # " } }
+            { 'D', new[] { "## ", "# #", "# #", "# #", "## " } },
+            { 'U', new[] { "# #", "# #", "# #", "# #", "###" } }
         };
 
         public static Icon Create(string download, string upload)
         {
             using (var bitmap = new Bitmap(16 * Scale, 16 * Scale, PixelFormat.Format32bppArgb))
             using (var graphics = Graphics.FromImage(bitmap))
-            using (var background = new SolidBrush(Color.FromArgb(21, 25, 34)))
-            using (var divider = new SolidBrush(Color.FromArgb(45, 54, 70)))
-            using (var downColor = new SolidBrush(DownloadColor))
-            using (var upColor = new SolidBrush(UploadColor))
             {
-                Fill(graphics, background, 0, 1, 16, 14);
-                Fill(graphics, background, 1, 0, 14, 16);
-                graphics.FillRectangle(divider, Scale, 15, 14 * Scale, 1);
-                DrawRow(graphics, downColor, 'v', download, 2);
-                DrawRow(graphics, upColor, '^', upload, 9);
+                DrawRow(graphics, download, 'D', 2);
+                DrawRow(graphics, upload, 'U', 9);
 
                 IntPtr handle = bitmap.GetHicon();
                 try
@@ -59,33 +55,29 @@ namespace TraySpeedMonitor
             }
         }
 
-        private static void DrawRow(Graphics graphics, Brush color, char arrow, string value, int y)
+        private static void DrawRow(Graphics graphics, string value, char direction, int y)
         {
-            DrawGlyph(graphics, color, arrow, 0, y);
-            int x = 4;
-            bool hasSpaceBetweenDigits = value.Length <= 3 || value.IndexOf('.') >= 0;
-            for (int index = 0; index < value.Length; index++)
+            DrawGlyph(graphics, direction, 13, y);
+            int gap = value.Length < 4 || value.IndexOf('.') >= 0 ? 1 : 0;
+            int x = 12;
+            for (int index = value.Length - 1; index >= 0; index--)
             {
                 char character = value[index];
-                DrawGlyph(graphics, color, character, x, y);
-                x += character == '.' ? 1 : 3;
-                if (hasSpaceBetweenDigits && index + 1 < value.Length && value[index + 1] != '.')
-                    x++;
+                x -= character == '.' ? 1 : 3;
+                DrawGlyph(graphics, character, x, y);
+                if (index > 0 && character != '.' && value[index - 1] != '.')
+                    x -= gap;
             }
         }
 
-        private static void DrawGlyph(Graphics graphics, Brush color, char character, int x, int y)
+        private static void DrawGlyph(Graphics graphics, char character, int x, int y)
         {
             string[] rows = Glyphs[character];
             for (int row = 0; row < rows.Length; row++)
                 for (int column = 0; column < rows[row].Length; column++)
                     if (rows[row][column] == '#')
-                        Fill(graphics, color, x + column, y + row, 1, 1);
-        }
-
-        private static void Fill(Graphics graphics, Brush brush, int x, int y, int width, int height)
-        {
-            graphics.FillRectangle(brush, x * Scale, y * Scale, width * Scale, height * Scale);
+                        graphics.FillRectangle(Brushes.White,
+                            (x + column) * Scale, (y + row) * Scale, Scale, Scale);
         }
 
         [DllImport("user32.dll")]

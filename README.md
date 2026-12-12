@@ -1,9 +1,11 @@
 # Speed Monitor for Windows 11
 
-Double-click **SpeedMonitor.exe** to start it. Open the taskbar's **Show hidden icons** arrow to find the two-line speed badge. Drag the badge into the visible tray to keep it near the clock. Drag it back into the arrow menu to hide it again. You can also change this under **Settings → Personalization → Taskbar → Other system tray icons**.
+Exit any older copy of Speed Monitor, then double-click **SpeedMonitor.exe**. Look for the white two-line speed reading under the taskbar's **Show hidden icons** arrow. Drag it into the visible tray to place it beside the other system icons. Drag it back into the arrow menu to hide it.
 
-The top blue row shows download speed. The bottom green row shows upload speed. Numbers without a suffix are in KB/s. **M** and **G** stand for MB/s and GB/s. Hover for the full readings or click to open the details popup. Click the badge again or use the popup's close button to dismiss it. Right-click and choose **Exit** to stop the monitor.
+The upper **D** row shows download and the lower **U** row shows upload. The tray icon abbreviates the readings to fit its square slot. Hover over the icon for full rows such as `100 Mb/s - D`, or click it for the details popup. Click the icon again to dismiss the popup.
+
+The first launch registers Speed Monitor to run automatically when you sign in to Windows. Right-click the icon and clear **Start with Windows** to disable automatic startup. Choose **Exit** to close the current session of the monitor.
 
 The app updates once per second using Windows network adapter counters. The readings include local network traffic on the adapters being monitored. The app measures current usage and performs no speed test.
 
-To rebuild, run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build.ps1` from this folder. The script uses the .NET Framework compiler included with Windows.
+To rebuild, run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build.ps1` from this folder. The script uses the .NET Framework compiler included with Windows. If the old EXE is running, exit it first or build to a different name with `-OutputName SpeedMonitor-Updated.exe`.

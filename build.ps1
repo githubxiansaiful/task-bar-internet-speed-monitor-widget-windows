@@ -1,10 +1,14 @@
+param([string]$OutputName = 'SpeedMonitor.exe')
+
 $ErrorActionPreference = 'Stop'
-$compiler = Join-Path ([Runtime.InteropServices.RuntimeEnvironment]::GetRuntimeDirectory()) 'csc.exe'
-$output = Join-Path $PSScriptRoot 'SpeedMonitor.exe'
-$sources = 'Program.cs', 'TrafficMeter.cs', 'TrayMonitor.cs', 'TrayBadge.cs', 'DetailsPopup.cs' |
+$runtime = [Runtime.InteropServices.RuntimeEnvironment]::GetRuntimeDirectory()
+$compiler = Join-Path $runtime 'csc.exe'
+$output = Join-Path $PSScriptRoot $OutputName
+$manifest = Join-Path $PSScriptRoot 'app.manifest'
+$sources = 'Program.cs', 'TrafficMeter.cs', 'TrayMonitor.cs', 'TrayBadge.cs', 'DetailsPopup.cs', 'StartupRegistration.cs' |
     ForEach-Object { Join-Path $PSScriptRoot $_ }
 
-& $compiler /nologo /target:winexe /optimize+ /warnaserror+ "/out:$output" /reference:System.Drawing.dll /reference:System.Windows.Forms.dll $sources
+& $compiler /nologo /target:winexe /optimize+ /warnaserror+ "/out:$output" "/win32manifest:$manifest" /reference:System.Drawing.dll /reference:System.Windows.Forms.dll $sources
 if ($LASTEXITCODE -ne 0) {
     throw "Build failed with compiler exit code $LASTEXITCODE."
 }
